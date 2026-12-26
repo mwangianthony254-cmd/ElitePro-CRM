@@ -13,6 +13,7 @@ use App\Models\ProjectPayment;
 use App\Models\Quotation;
 use App\Models\User;
 use App\Notifications\OwnerMail;
+use App\Support\AfterReply;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -224,7 +225,7 @@ class Setup
     /** Sends after the person has their answer, so a slow mail server delays nobody. */
     private function mail(ProjectLink $link, ?ProjectDecision $decision = null): void
     {
-        DB::afterCommit(fn () => app()->terminating(function () use ($link, $decision) {
+        AfterReply::run(function () use ($link, $decision) {
             try {
                 $link->load('contact', 'project');
                 Notification::route('mail', $link->contact->email)->notifyNow(new OwnerMail($link, $decision));
@@ -234,7 +235,7 @@ class Setup
                 $status = 'failed';
             }
             ProjectLink::whereKey($link->id)->update(['email_status' => $status]);
-        }));
+        });
     }
 
     // ---- Payments --------------------------------------------------------------------

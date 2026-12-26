@@ -37,57 +37,87 @@ MAIL_MAILER=smtp
 
 Also fill in the database and mail settings. Leave `SAK_DEMO_PASSWORD` empty. `SAK_COMPANY_ADDRESS`, `SAK_COMPANY_PHONE`, `SAK_COMPANY_EMAIL` and `SAK_COMPANY_PIN` are printed at the top of quotations; leave any of them empty to leave it out.
 
-## Screens on Vercel, everything else on a server
+## Everything on Vercel
 
-Vercel can show the screens, but it cannot run the Laravel backend, the database, file storage or the scheduler. Those still need the server described above, with its own address such as `https://api.your-address`. People open only the Vercel address. Vercel passes every request that starts with `/api` or `/sanctum` to the server, so sign-in cookies work as usual.
+Vercel builds one image from `Dockerfile.vercel`. It holds the screens and the backend. Vercel's container feature was in beta when this was written (December 2026). Vercel keeps nothing on its own disks, so two things live elsewhere:
 
-Set up the server first, then Vercel.
+- **Database:** PostgreSQL
+- **Documents and photos:** a private bucket that understands the S3 protocol
 
-**On the server**, follow *First release* below, but skip the `frontend` line. In `backend/.env` use:
+Supabase offers both in one account, and the steps below use it. Any PostgreSQL and any S3 bucket work. Client data will then be stored outside Kenya, so mention that in the privacy notices and check the transfer rules of the Data Protection Act.
 
-```
-APP_URL=https://api.your-address
-FRONTEND_URL=https://your-vercel-address
-SANCTUM_STATEFUL_DOMAINS=your-vercel-address
-SAK_PROXY_KEY=a long random text
-```
+You need Vercel's Pro plan. Its terms allow the free plan for personal, non-commercial use only, and the free plan refuses a timer that runs every five minutes.
 
-`FRONTEND_URL` is used in every emailed link, so it must be the address people open. Make the random text with `openssl rand -hex 32`. It lets the server believe the visitor address that Vercel reports, which the sign-in and form limits and the audit trail need. Run `php artisan optimize` after changing `.env`.
+**1. Supabase**
 
-**In Vercel**, import the GitHub repository and keep these project settings:
+1. Create a project in Frankfurt (`eu-central-1`), next to the Vercel region `fra1` in `vercel.json`. If you choose another place, change both.
+2. Under *Connect*, copy the **Session pooler** address (port 5432). The *Transaction pooler* does not work with this system.
+3. Under *Storage*, create a bucket named `sak-files`. Leave **Public** off and set the file size limit to 20 MB.
+4. In the storage settings, turn on the **S3 connection** and create an access key.
+5. Under *API* settings, turn off the **Data API**. This system does not use it, and it could otherwise expose tables.
 
-| Setting | Value |
-|---|---|
-| Root Directory | Empty, so the top of the repository |
-| Framework, build and install commands | Leave as they are. `vercel.json` sets them |
-| Environment variable `BACKEND_URL` | `https://api.your-address`, with nothing after it |
-| Environment variable `PROXY_KEY` | The same text as `SAK_PROXY_KEY` |
+**2. Settings**
 
-Redeploy after changing a variable. The build stops with an explanation if one is missing or wrong. Add the variables to the Production environment only, or preview copies of the site will also use the live data.
-
-**Check after the first deployment:** sign in, upload a file close to 20 MB, download a report, open a private link in a private window, and look under *Audit* for your own internet address, not Vercel's. Vercel gives up when the server takes longer than 120 seconds. Its documentation does not state an upload limit for forwarded requests, which is why the large upload must be tried.
-
-An example Nginx site for the server, after which `certbot --nginx` can add HTTPS:
+Make a file `backend/.env.vercel` on your own computer. Git ignores it. Never put it in the repository or in a message.
 
 ```
-server {
-    listen 80;
-    server_name api.your-address;
-    root /var/www/sak/backend/public;
-    index index.php;
-    client_max_body_size 25m;
-
-    location / { try_files $uri /index.php?$query_string; }
-    location ~ ^/index\.php$ {
-        include fastcgi_params;
-        fastcgi_pass unix:/run/php/php8.4-fpm.sock;
-        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
-    }
-    location ~ \.php$ { return 404; }
-    location ~ /\. { deny all; }
-}
+APP_NAME="Salons Assured"
+APP_ENV=production
+APP_DEBUG=false
+APP_KEY=
+APP_TIMEZONE=Africa/Nairobi
+APP_URL=https://your-address
+FRONTEND_URL=https://your-address
+SANCTUM_STATEFUL_DOMAINS=your-address
+DB_CONNECTION=pgsql
+DB_URL=the session pooler address
+DB_SSLMODE=require
+SESSION_DRIVER=database
+SESSION_ENCRYPT=true
+SESSION_SECURE_COOKIE=true
+CACHE_STORE=database
+SAK_FILES_DISK=s3
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
+AWS_DEFAULT_REGION=eu-central-1
+AWS_BUCKET=sak-files
+AWS_ENDPOINT=https://your-project.storage.supabase.co/storage/v1/s3
+AWS_USE_PATH_STYLE_ENDPOINT=true
+SAK_ENFORCE_TWO_FACTOR=true
+CRON_SECRET=at least 32 random letters and digits
+MAIL_MAILER=smtp
+MAIL_HOST=
+MAIL_PORT=587
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_FROM_ADDRESS=
+MAIL_FROM_NAME="Salons Assured"
 ```
 
+`php artisan key:generate --show` prints a value for `APP_KEY`. Keep a copy in a password manager: without it, saved national IDs and KRA PINs cannot be read. Special characters in the database password must be percent-encoded inside `DB_URL`.
+
+**3. Prepare the database** from your own computer, in `backend/`:
+
+```
+php artisan migrate --force --env=vercel
+php artisan db:seed --class=ReferenceSeeder --force --env=vercel
+php artisan sak:check --env=vercel
+php artisan sak:admin you@company.com "Your Name" --env=vercel
+```
+
+`sak:check` tests the database, the bucket, a large upload from the browser and the address settings. Fix every PROBLEM before going on.
+
+**4. Vercel**
+
+1. Import the GitHub repository. Leave *Root Directory* empty and choose the **Container** framework preset.
+2. Add every line of `.env.vercel` as an environment variable, for **Production only**. Otherwise preview copies of the site would use the live data.
+3. Deploy.
+
+**5. Check it:** sign in, upload and download a file of about 15 MB, print a report, open a private link in a private window, look under *Audit* for your own internet address, and look at the *Cron Jobs* page in Vercel after ten minutes. Each of these depends on something Vercel's documentation does not fully describe for containers.
+
+For later releases, run the `migrate` command first, then push to GitHub. Vercel deploys by itself. Back up the database and the bucket on a schedule of your own; Vercel does neither.
+
+GitHub checks each push by starting the image with a test database and bucket (`docker/smoke.sh`). The same image also runs on any other host that takes containers.
 ## First release
 
 ```

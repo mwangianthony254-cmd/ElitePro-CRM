@@ -9,6 +9,7 @@ use App\Models\Lead;
 use App\Models\Quotation;
 use App\Models\User;
 use App\Notifications\QuotationMail;
+use App\Support\AfterReply;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -105,7 +106,7 @@ class Quotations
         $this->moveLead($q, 'proposal_sent');
         if ($email) {
             // After the answer to the person, so a slow mail server delays nobody.
-            DB::afterCommit(fn () => app()->terminating(fn () => $this->deliver($q, $to)));
+            AfterReply::run(fn () => $this->deliver($q, $to));
         }
     }
 

@@ -10,7 +10,7 @@
 node_modules/
 vendor/
 
-# Made by the Vercel build
+# Vercel's own files
 /.vercel/
 
 # Built from frontend/ with: npm run build

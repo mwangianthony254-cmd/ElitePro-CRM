@@ -23,16 +23,13 @@ class AccessTest extends TestCase
         }
     }
 
-    public function test_a_forwarded_address_is_believed_only_with_the_shared_key(): void
+    public function test_a_forwarded_address_is_believed_only_behind_a_proxy(): void
     {
-        $this->app['router']->get('/api/_address', fn (\Illuminate\Http\Request $r) => [$r->ip(), $r->isSecure(), $r->headers->has('X-Sak-Proxy-Key')])->middleware('api');
-        $from = fn (array $more) => $this->getJson('http://localhost/api/_address', $more + ['X-Forwarded-For' => '41.90.1.2', 'X-Forwarded-Proto' => 'https']);
-        $from([])->assertExactJson(['127.0.0.1', false, false]);
-        $from(['X-Sak-Proxy-Key' => ''])->assertExactJson(['127.0.0.1', false, false]);
-        config(['sak.proxy_key' => str_repeat('k', 40)]);
-        $from(['X-Sak-Proxy-Key' => 'wrong'])->assertExactJson(['127.0.0.1', false, false]);
-        $from(['X-Sak-Proxy-Key' => str_repeat('k', 40)])->assertExactJson(['41.90.1.2', true, false]);
-        $from([])->assertExactJson(['127.0.0.1', false, false]);
+        $this->app['router']->get('/api/_address', fn (\Illuminate\Http\Request $r) => [$r->ip(), $r->isSecure()])->middleware('api');
+        $ask = fn () => $this->getJson('http://localhost/api/_address', ['X-Forwarded-For' => '41.90.1.2', 'X-Forwarded-Proto' => 'https']);
+        $ask()->assertExactJson(['127.0.0.1', false]);
+        config(['sak.behind_proxy' => true]);
+        $ask()->assertExactJson(['41.90.1.2', true]);
     }
 
     public function test_answers_and_downloads_are_never_stored(): void

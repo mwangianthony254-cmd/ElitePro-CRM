@@ -8,7 +8,6 @@ use App\Models\Consultant;
 use App\Models\Document;
 use App\Services\DocumentStore;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class DocumentController extends Controller
@@ -87,10 +86,10 @@ class DocumentController extends Controller
     {
         $doc = $this->find($request, $id);
         $v = $version ? $doc->versions()->where('version', $version)->firstOrFail() : $doc->versions()->firstOrFail();
-        abort_unless(Storage::disk('local')->exists($v->path), 404, 'The stored file is missing.');
+        $file = DocumentStore::download($v);
         ActivityLog::record('downloaded', $doc, "Document \"{$doc->title}\" v{$v->version} downloaded");
 
-        return Storage::disk('local')->download($v->path, $v->original_name, ['X-Content-Type-Options' => 'nosniff']);
+        return $file;
     }
 
     public function destroy(Request $request, int $id)

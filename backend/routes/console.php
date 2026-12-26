@@ -3,6 +3,7 @@
 use App\Models\Role;
 use App\Models\User;
 use App\Services\ClientCare;
+use App\Services\DirectUploads;
 use App\Services\Learning;
 use App\Services\Marketing;
 use App\Services\Pay;
@@ -57,6 +58,9 @@ Schedule::command('sak:content-due')->dailyAt('08:15');
 // Runs every day, so a report is still announced if the server was off on Monday or on the first of the month.
 Artisan::command('sak:reports', fn (Reports $reports) => $this->info($reports->announce().' reports'))->purpose('Announce the reports on last week and last month to management');
 Schedule::command('sak:reports')->dailyAt('06:30');
+
+Artisan::command('sak:uploads-clean', fn (DirectUploads $uploads) => $this->info($uploads->clean().' removed'))->purpose('Remove files that were sent to storage and never used');
+Schedule::command('sak:uploads-clean')->dailyAt('03:00');
 
 // The server must run "php artisan schedule:run" every minute. See docs/DEPLOYMENT.md.
 Schedule::command('sak:watch')->everyFiveMinutes()->withoutOverlapping();

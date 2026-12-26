@@ -1,6 +1,6 @@
 # Runs the test files at once, each against its own database, and prints short results.
 $root = (Resolve-Path "$PSScriptRoot\..\backend").Path; $php = "$PSScriptRoot\php\php.exe"
-@('PayTest,sak_test6', 'WorkflowTest,sak_test2', 'QuotationTest,sak_test8', 'SetupTest,sak_test9', 'PrivacyTest,sak_test3', 'VisitTest,sak_test5', 'PayrollTest,sak_test7', 'AccessTest,sak_test', 'NationalTest,sak_test4', 'TrainingTest,sak_test10', 'ClientCareTest,sak_test11', 'ReportTest,sak_test12', 'MarketingTest,sak_test13') | ForEach-Object -Parallel {
+@('PayTest,sak_test6', 'WorkflowTest,sak_test2', 'QuotationTest,sak_test8', 'SetupTest,sak_test9', 'PrivacyTest,sak_test3', 'VisitTest,sak_test5', 'PayrollTest,sak_test7', 'AccessTest,sak_test', 'NationalTest,sak_test4', 'TrainingTest,sak_test10', 'ClientCareTest,sak_test11', 'ReportTest,sak_test12', 'MarketingTest,sak_test13', 'HostingTest,sak_test14') | ForEach-Object -Parallel {
   $n, $db = $_ -split ','
   $psi = [Diagnostics.ProcessStartInfo]::new($using:php, "vendor\bin\phpunit --colors=never tests\Feature\$n.php")
   $psi.WorkingDirectory = $using:root; $psi.RedirectStandardOutput = $true; $psi.UseShellExecute = $false

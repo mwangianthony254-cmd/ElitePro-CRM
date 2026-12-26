@@ -54,7 +54,6 @@ use App\Services\Payroll;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /** Fictional businesses and people for development and training. Never runs in production. */
@@ -707,7 +706,7 @@ class DemoSeeder extends Seeder
         $doc = Document::create(compact('title', 'category') + $links + ['created_by' => $this->users['operations']->id]);
         $bytes = Pdf::loadHTML('<div style="font-family: DejaVu Sans"><h2>'.e($title).'</h2><p>'.nl2br(e($body)).'</p><p>Demonstration document.</p></div>')->output();
         $path = 'documents/demo/'.$doc->id.'.pdf';
-        Storage::disk('local')->put($path, $bytes);
+        \App\Services\DocumentStore::disk()->put($path, $bytes);
         $doc->versions()->create(['version' => 1, 'path' => $path, 'original_name' => str($title)->slug().'.pdf', 'mime' => 'application/pdf',
             'size' => strlen($bytes), 'sha256' => hash('sha256', $bytes), 'uploaded_by' => $this->users['operations']->id]);
 

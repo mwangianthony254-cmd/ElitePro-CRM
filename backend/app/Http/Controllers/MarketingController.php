@@ -17,7 +17,6 @@ use App\Services\Marketing;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 /** Digital marketing for clients and for the company itself. */
@@ -253,9 +252,8 @@ class MarketingController extends Controller
     public static function download(ContentItem $i, int $file)
     {
         $v = Document::where(['owner_type' => 'content_item', 'owner_id' => $i->id])->with('latestVersion')->findOrFail($file)->latestVersion;
-        abort_unless($v && Storage::disk('local')->exists($v->path), 404, 'This file is not available.');
 
-        return Storage::disk('local')->download($v->path, $v->original_name, ['Content-Type' => $v->mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
+        return DocumentStore::download($v);
     }
 
     private function item(MarketingAccount $a, ContentItem $i, User $u): array

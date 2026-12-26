@@ -10,7 +10,6 @@ use App\Services\DocumentStore;
 use App\Services\Learning;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 /** What is taught, and which consultants have been trained to the company's standards. */
@@ -151,9 +150,8 @@ class CourseController extends Controller
     public static function download(Course $c, int $id)
     {
         $v = Document::where(['owner_type' => 'course', 'owner_id' => $c->id])->with('latestVersion')->findOrFail($id)->latestVersion;
-        abort_unless($v && Storage::disk('local')->exists($v->path), 404, 'This file is not available.');
 
-        return Storage::disk('local')->download($v->path, $v->original_name, ['Content-Type' => $v->mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
+        return DocumentStore::download($v);
     }
 
     // ---- Consultants ------------------------------------------------------------------

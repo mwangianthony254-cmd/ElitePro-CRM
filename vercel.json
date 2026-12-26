@@ -1,6 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
-  "installCommand": "npm ci --prefix frontend",
-  "buildCommand": "node frontend/vercel-build.mjs"
+  "regions": ["fra1"],
+  "crons": [{ "path": "/api/cron", "schedule": "*/5 * * * *" }]
 }

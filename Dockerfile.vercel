@@ -1,0 +1,28 @@
+# The whole system in one image: the built screens and the Laravel backend that serves them.
+FROM node:24-slim AS screens
+WORKDIR /src/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend ./
+RUN NODE_ENV=production npm run build
+
+FROM composer:2 AS packages
+WORKDIR /app
+COPY backend ./
+RUN composer install --no-dev --optimize-autoloader --no-interaction --no-progress --no-scripts --ignore-platform-reqs
+
+FROM php:8.4-apache
+RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev libicu-dev libzip-dev libpng-dev libjpeg62-turbo-dev libwebp-dev libfreetype6-dev \
+ && docker-php-ext-configure gd --with-jpeg --with-webp --with-freetype \
+ && docker-php-ext-install -j"$(nproc)" pdo_pgsql intl zip gd bcmath opcache \
+ && rm -rf /var/lib/apt/lists/* && a2enmod rewrite headers && a2disconf other-vhosts-access-log && : > /etc/apache2/ports.conf
+COPY docker/php.ini /usr/local/etc/php/conf.d/sak.ini
+COPY docker/apache.conf /etc/apache2/sites-available/000-default.conf
+COPY docker/start.sh /usr/local/bin/start-sak
+WORKDIR /app
+COPY --from=packages /app ./
+COPY --from=screens /src/backend/public/app ./public/app
+# Only /tmp can be written to while running. The database, bucket and log stream hold everything that must last.
+ENV LARAVEL_STORAGE_PATH=/tmp/storage LOG_CHANNEL=stderr SAK_FILES_DISK=s3 SAK_BEHIND_PROXY=true SAK_WORK_BEFORE_REPLY=true
+RUN chmod +x /usr/local/bin/start-sak && php artisan package:discover --ansi && php artisan route:cache && rm -rf /tmp/storage
+CMD ["start-sak"]

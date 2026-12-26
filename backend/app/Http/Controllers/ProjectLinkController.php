@@ -5,9 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Project;
 use App\Models\ProjectDecision;
 use App\Models\ProjectLink;
+use App\Services\DocumentStore;
 use App\Services\Setup;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 /** What an owner can see and do with their private link. No sign-in, and one project only. */
 class ProjectLinkController extends Controller
@@ -46,9 +46,8 @@ class ProjectLinkController extends Controller
     {
         $d = ProjectDecision::where('project_id', $this->find($token)->project_id)->where('status', '!=', 'withdrawn')->with('deliverable.document')->findOrFail($id);
         $v = $d->deliverable?->document?->versions()->where('version', $d->file_version)->first();
-        abort_unless($v && Storage::disk('local')->exists($v->path), 404, 'This file is not available.');
 
-        return Storage::disk('local')->download($v->path, $v->original_name, ['Content-Type' => $v->mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
+        return DocumentStore::download($v);
     }
 
     private function find(string $token): ProjectLink

@@ -10,6 +10,7 @@ use App\Models\Project;
 use App\Models\ProjectTask;
 use App\Models\User;
 use App\Notifications\ProjectProgress;
+use App\Support\AfterReply;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -78,7 +79,7 @@ class ProjectAlerts
     /** Sends once the change is saved and the person has their answer, so a slow mail server delays nobody. */
     public function sendLater(ClientUpdate $update): void
     {
-        DB::afterCommit(fn () => app()->terminating(fn () => $this->send($update->id)));
+        AfterReply::run(fn () => $this->send($update->id));
     }
 
     private function send(int $id): void

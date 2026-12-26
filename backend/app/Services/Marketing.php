@@ -11,6 +11,7 @@ use App\Models\MarketingAccount;
 use App\Models\MarketingLink;
 use App\Models\User;
 use App\Notifications\MarketingMail;
+use App\Support\AfterReply;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -250,7 +251,7 @@ class Marketing
         }
         $save = fn (string $status) => MarketingLink::whereKey($link->id)->toBase()->update(['email_status' => $status]);
         $save('pending');
-        DB::afterCommit(fn () => app()->terminating(function () use ($link, $save) {
+        AfterReply::run(function () use ($link, $save) {
             try {
                 $link->load('contact', 'account');
                 Notification::route('mail', $link->contact->email)->notifyNow(new MarketingMail($link, $link->account->client_approves ? $link->account->items()->where('status', 'waiting')->count() : 0));
@@ -259,7 +260,7 @@ class Marketing
                 report($x);
                 $save('failed');
             }
-        }));
+        });
     }
 
     /** Each morning: what should have been published yesterday and was not. Once a day for each account. */

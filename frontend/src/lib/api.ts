@@ -8,10 +8,30 @@ export class ApiError extends Error {
 
 const cookie = (name: string) => decodeURIComponent(document.cookie.split('; ').find(c => c.startsWith(name + '='))?.split('=')[1] ?? '')
 
+/** Some hosts refuse large requests, so large files go straight to private storage and the form carries a ticket for each. */
+async function sendLargeFiles(form: FormData): Promise<FormData> {
+  const files = [...form.entries()].filter((e): e is [string, File] => e[1] instanceof File && e[1].size > 0)
+  if (files.reduce((n, [, f]) => n + f.size, 0) < 4_000_000) return form
+  const out = new FormData()
+  for (const [k, v] of form.entries()) if (!(v instanceof File)) out.append(k, v)
+  let n = 0
+  for (const [field, file] of files) {
+    const type = file.type || 'application/octet-stream'
+    const { upload } = await send('POST', 'uploads', { name: file.name, type, size: file.size })
+    if (!upload) return form // this server takes them with the form
+    const res = await fetch(upload.url, { method: 'PUT', body: file, headers: { 'Content-Type': type } }).catch(() => null)
+    if (!res?.ok) throw new ApiError(`${file.name} could not be uploaded. Check your connection and try again.`, 0)
+    out.append(`direct[${n}][field]`, field)
+    out.append(`direct[${n++}][ticket]`, upload.ticket)
+  }
+  return out
+}
+
 async function send(method: string, path: string, body?: unknown, retried = false): Promise<any> {
   const write = method !== 'GET'
   if (write && !cookie('XSRF-TOKEN')) await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' })
-  const form = body instanceof FormData
+  if (body instanceof FormData && !retried) body = await sendLargeFiles(body)
+  const form = body instanceof FormData ? body : null
   let res: Response
   try {
     res = await fetch('/api/' + path, {
@@ -22,7 +42,7 @@ async function send(method: string, path: string, body?: unknown, retried = fals
         ...(write ? { 'X-XSRF-TOKEN': cookie('XSRF-TOKEN') } : {}),
         ...(body && !form ? { 'Content-Type': 'application/json' } : {}),
       },
-      body: form ? body : body ? JSON.stringify(body) : undefined,
+      body: form ?? (body ? JSON.stringify(body) : undefined),
     })
   } catch {
     throw new ApiError('The server could not be reached. Check your connection and try again.', 0)

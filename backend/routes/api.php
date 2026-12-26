@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\HostController;
 use App\Http\Controllers\AlertController;
 use App\Http\Controllers\AssessmentController;
 use App\Http\Controllers\AuthController;
@@ -39,6 +40,8 @@ use App\Http\Controllers\VisitController;
 use App\Http\Controllers\VisitLinkController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('cron', [HostController::class, 'cron']);
+Route::post('uploads', [HostController::class, 'upload'])->middleware('throttle:uploads');
 Route::middleware('throttle:login')->group(function () {
     Route::post('login', [AuthController::class, 'login']);
     Route::post('forgot-password', [AuthController::class, 'forgot']);

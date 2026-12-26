@@ -13,6 +13,7 @@ use App\Models\TrainingLink;
 use App\Models\TrainingSession;
 use App\Models\User;
 use App\Notifications\TrainingMail;
+use App\Support\AfterReply;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -325,7 +326,7 @@ class Learning
         $class = $link::class;
         $save = fn (string $status) => $class::whereKey($link->id)->toBase()->update(['email_status' => $status]);
         $save('pending');
-        DB::afterCommit(fn () => app()->terminating(function () use ($link, $to, $save) {
+        AfterReply::run(function () use ($link, $to, $save) {
             try {
                 $link->load($link instanceof TrainingLink ? ['contact', 'training.sessions'] : ['course', 'training.sessions']);
                 Notification::route('mail', $to)->notifyNow(new TrainingMail($link));
@@ -334,7 +335,7 @@ class Learning
                 report($x);
                 $save('failed');
             }
-        }));
+        });
     }
 
     /** Once each: registers not saved, follow-ups due and certificates about to run out. */

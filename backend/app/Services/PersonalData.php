@@ -33,7 +33,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -515,8 +514,8 @@ class PersonalData
         DB::table('documents')->whereIn('id', $ids)->delete();
         DB::afterCommit(function () use ($versions) {
             foreach ($versions as $v) {
-                Storage::disk('local')->delete($v->path);
-                if (Storage::disk('local')->exists($v->path)) {
+                DocumentStore::disk()->delete($v->path);
+                if (DocumentStore::disk()->exists($v->path)) {
                     Log::error('An erased file could not be removed from storage.', ['path' => $v->path]);
                 }
             }

@@ -1,0 +1,15 @@
+**/.env
+**/.env.*
+!backend/.env.example
+**/node_modules
+**/vendor
+**/*.log
+.git
+.tools
+.claude
+.vercel
+docs
+backend/public/app
+backend/storage/app/private/*
+backend/storage/framework/**/*.php
+backend/tests

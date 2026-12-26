@@ -11,8 +11,8 @@ use App\Models\User;
 use App\Models\Visit;
 use App\Models\VisitInvite;
 use App\Notifications\VisitMail;
+use App\Support\AfterReply;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
 
@@ -196,7 +196,7 @@ class Visits
     /** Sends once the change is saved and the person has their answer, so a slow mail server delays nobody. */
     private function later(callable $work): void
     {
-        DB::afterCommit(fn () => app()->terminating($work));
+        AfterReply::run($work);
     }
 
     private function send(string $to, VisitMail $mail, ?VisitInvite $invite = null): void

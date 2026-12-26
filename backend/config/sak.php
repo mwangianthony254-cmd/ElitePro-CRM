@@ -7,8 +7,13 @@ return [
     // Used only by the demo seeder, which refuses to run in production.
     'demo_password' => env('SAK_DEMO_PASSWORD'),
 
-    // Shared with the host of the screens when they are not served by this server. Empty means no other host is trusted.
-    'proxy_key' => env('SAK_PROXY_KEY'),
+    // "local" keeps documents in storage/app/private. "s3" keeps them in a private online bucket (AWS_* settings).
+    'files_disk' => env('SAK_FILES_DISK', 'local'),
+
+    // These three are for hosts such as Vercel. See docs/DEPLOYMENT.md.
+    'behind_proxy' => (bool) env('SAK_BEHIND_PROXY', false),
+    'work_before_reply' => (bool) env('SAK_WORK_BEFORE_REPLY', false),
+    'cron_secret' => env('CRON_SECRET'),
 
     // How close to a business, in metres, a consultant must be to check in without giving a reason.
     'check_in_radius' => (int) env('SAK_CHECK_IN_RADIUS', 150),

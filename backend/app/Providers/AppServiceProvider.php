@@ -44,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('two-factor', fn (Request $r) => Limit::perMinute(5)
             ->by(($r->hasSession() ? $r->session()->get('two_factor.user') : null) ?? $r->user()?->id ?? $r->ip()));
         RateLimiter::for('public', fn (Request $r) => [Limit::perMinute(5)->by('m'.$r->ip()), Limit::perHour(30)->by('h'.$r->ip())]);
+        RateLimiter::for('uploads', fn (Request $r) => $r->user('web') ? Limit::perMinute(60)->by($r->user('web')->id) : Limit::perHour(30)->by($r->ip()));
         RateLimiter::for('visit-link', fn (Request $r) => Limit::perMinute(30)->by($r->ip()));
         RateLimiter::for('api', fn (Request $r) => Limit::perMinute(300)->by($r->user()?->id ?: $r->ip()));
     }
