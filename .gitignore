@@ -1,0 +1,14 @@
+# Local programs and the development database
+/.tools/*
+!/.tools/*.ps1
+
+# Secrets, logs and installed packages
+.env
+.env.*
+!.env.example
+*.log
+node_modules/
+vendor/
+
+# Built from frontend/ with: npm run build
+/backend/public/app/

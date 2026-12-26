@@ -1,0 +1,29 @@
+import { Link, useNavigate } from 'react-router-dom'
+import { Plus } from 'lucide-react'
+import { api, type Row } from '../lib/api'
+import { byId, label, LISTS } from '../lib/format'
+import { useLookups, useSession } from '../lib/session'
+import { Badge, FilterBar, FormDialog, ListPanel, NewButton, Page, useDialog, type Field } from '../lib/ui'
+
+/** `prospect` relaxes the contact person, who is often unknown when a business is first mapped. */
+export const clientFields = (look: Row, prospect = false): Field[] => [
+  { name: 'name', label: 'Business name', required: true, half: true }, { name: 'category', label: 'Category', type: 'select', options: LISTS.clientCategory, required: true, half: true },
+  { name: 'status', label: 'Status', type: 'select', options: LISTS.clientStatus, required: true, half: true }, { name: 'registration_number', label: 'Registration number', half: true },
+  { name: 'county', label: 'County', type: 'select', options: LISTS.county, half: true }, { name: 'subcounty', label: 'Subcounty', half: true }, { name: 'town', label: 'Town', half: true }, { name: 'location', label: 'Estate or landmark', half: true }, { name: 'address', label: 'Building and street', half: true }, { name: 'map_location', label: 'Google Maps location', half: true, hint: 'Paste a Google Maps link, or latitude and longitude' }, { name: 'website', label: 'Website', type: 'url', half: true, hint: 'Start with https://' },
+  { name: 'social_links.instagram', label: 'Instagram', half: true }, { name: 'social_links.facebook', label: 'Facebook', half: true }, { name: 'social_links.tiktok', label: 'TikTok', half: true },
+  { name: 'business_size', label: 'Business size', type: 'select', options: ['micro', 'small', 'medium', 'large'].map(v => ({ value: v, label: label(v) })), half: true }, { name: 'employees', label: 'Employees', type: 'number', step: '1', half: true }, { name: 'branches', label: 'Branches', type: 'number', step: '1', half: true }, { name: 'workstations', label: 'Workstations', type: 'number', step: '1', half: true, hint: 'How many clients can be served at once' },
+  { name: 'operating_model', label: 'Operating model', type: 'select', options: LISTS.model, half: true }, { name: 'target_clientele', label: 'Target clientele', half: true },
+  { name: 'price_level', label: 'Pricing', type: 'select', options: LISTS.price, half: true, heading: 'Classification' }, { name: 'revenue_range', label: 'Monthly revenue', type: 'select', options: LISTS.revenue, half: true }, { name: 'investment_range', label: 'Amount invested', type: 'select', options: LISTS.investment, half: true }, { name: 'management_structure', label: 'Who runs it', type: 'select', options: LISTS.management, half: true }, { name: 'maturity', label: 'Written procedures', type: 'select', options: LISTS.maturity, half: true }, { name: 'tier_id', label: 'Tier', type: 'select', options: byId(look.tiers), half: true, hint: 'The profile page suggests one from these answers' },
+  { name: 'contact.name', label: 'Contact person', required: !prospect, half: true, heading: 'Primary contact' }, { name: 'contact.position', label: 'Position', half: true }, { name: 'contact.phone', label: 'Phone', type: 'tel', half: true }, { name: 'contact.whatsapp', label: 'WhatsApp', type: 'tel', half: true }, { name: 'contact.email', label: 'Email', type: 'email', half: true },
+  { name: 'service_ids', label: 'Services required', type: 'checks', options: byId(look.service_categories), heading: 'Business profile' }, { name: 'description', label: 'Business description', type: 'textarea' }, { name: 'operations', label: 'Nature of operations', type: 'textarea' }, { name: 'challenges', label: 'Main challenges', type: 'textarea' }, { name: 'training_needs', label: 'Training needs', type: 'textarea' },
+  { name: 'referral_source', label: 'How we found them', half: true }, { name: 'account_manager_id', label: 'Account manager', type: 'select', options: byId(look.staff), half: true }]
+
+export default function Clients() {
+  const { can } = useSession(), look = useLookups(), nav = useNavigate(), { open, dialog } = useDialog(), staff = can('projects.view_all')
+  return <Page title="Clients" intro={staff ? 'Every business you work with, or have worked with.' : 'Clients whose projects you are assigned to.'} actions={can('clients.manage') && <NewButton onClick={() => open(c => <FormDialog wide title="New client" fields={clientFields(look)} initial={{ status: 'onboarding' }} done="Client registered" onClose={c} submit={async v => nav('/clients/' + (await api.post('clients', v)).id)} />)}><Plus size={16} />New client</NewButton>}>
+    <FilterBar search="Search clients" filters={[{ name: 'status', label: 'Status', options: LISTS.clientStatus.filter(s => !['prospect', 'lead'].includes(s.value)) }, { name: 'category', label: 'Category', options: LISTS.clientCategory }, { name: 'county', label: 'County', options: LISTS.county }, { name: 'service_category_id', label: 'Service', options: byId(look.service_categories) }]} />
+    <ListPanel path="clients" extra={{ kind: "clients" }} empty="No clients yet." cols={[
+      { head: 'Client', cell: r => <><Link className="link" to={'/clients/' + r.id}>{r.name}</Link><div className="text-[13px] text-soft">{r.code}, {label(r.category)}</div></> }, { head: 'Contact', cell: r => <>{r.primary_contact?.name}<div className="text-[13px] text-soft">{r.primary_contact?.phone}</div></> },
+      { head: 'County', cell: r => r.county ?? 'Not set' }, { head: 'Services', cell: r => r.services.map((s: Row) => s.name).join(', ') || 'Not set' }, { head: 'Account manager', cell: r => r.account_manager?.name ?? 'Nobody' }, { head: 'Status', cell: r => <Badge value={r.status} /> }, { head: 'Projects', right: true, cell: r => r.projects_count }]} />{dialog}
+  </Page>
+}

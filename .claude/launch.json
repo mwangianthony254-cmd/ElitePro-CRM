@@ -1,0 +1,28 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "port": 8000,
+      "runtimeArgs": [
+        "C:\\Users\\antho\\AppData\\Local\\Claude-Data\\claude_pzs8sxrjxfjjc\\scratch-workspaces\\666b6c64-2e1d-4f42-a7e3-10643a3bef64\\fe7933c7-a7e9-42f7-af42-2c2d4dcedb5f\\scratch-2026-12-25-310b3c\\backend\\artisan",
+        "serve",
+        "--host=127.0.0.1",
+        "--port=8000"
+      ],
+      "name": "api",
+      "runtimeExecutable": "C:\\Users\\antho\\AppData\\Local\\Claude-Data\\claude_pzs8sxrjxfjjc\\scratch-workspaces\\666b6c64-2e1d-4f42-a7e3-10643a3bef64\\fe7933c7-a7e9-42f7-af42-2c2d4dcedb5f\\scratch-2026-12-25-310b3c\\.tools\\php\\php.exe"
+    },
+    {
+      "url": "http://127.0.0.1:5173",
+      "port": 5173,
+      "runtimeArgs": [
+        "C:\\Users\\antho\\AppData\\Local\\Claude-Data\\claude_pzs8sxrjxfjjc\\scratch-workspaces\\666b6c64-2e1d-4f42-a7e3-10643a3bef64\\fe7933c7-a7e9-42f7-af42-2c2d4dcedb5f\\scratch-2026-12-25-310b3c\\frontend\\node_modules\\vite\\bin\\vite.js",
+        "C:\\Users\\antho\\AppData\\Local\\Claude-Data\\claude_pzs8sxrjxfjjc\\scratch-workspaces\\666b6c64-2e1d-4f42-a7e3-10643a3bef64\\fe7933c7-a7e9-42f7-af42-2c2d4dcedb5f\\scratch-2026-12-25-310b3c\\frontend",
+        "--config",
+        "C:\\Users\\antho\\AppData\\Local\\Claude-Data\\claude_pzs8sxrjxfjjc\\scratch-workspaces\\666b6c64-2e1d-4f42-a7e3-10643a3bef64\\fe7933c7-a7e9-42f7-af42-2c2d4dcedb5f\\scratch-2026-12-25-310b3c\\frontend\\vite.config.ts"
+      ],
+      "name": "web",
+      "runtimeExecutable": "node"
+    }
+  ]
+}

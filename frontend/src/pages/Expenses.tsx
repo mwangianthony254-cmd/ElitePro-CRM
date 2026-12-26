@@ -1,0 +1,19 @@
+import { Plus } from 'lucide-react'
+import { api, toForm, type Row } from '../lib/api'
+import { byId, date, kes, label, LISTS, today } from '../lib/format'
+import { usePayOptions } from '../lib/pay'
+import { useSession } from '../lib/session'
+import { Badge, Button, FilterBar, FormDialog, ListPanel, NewButton, Page, useAct, useDialog } from '../lib/ui'
+
+const STATUS = [{ value: 'pending', label: 'Waiting for approval' }, { value: 'approved', label: 'Approved' }, { value: 'rejected', label: 'Rejected' }]
+export default function Expenses() {
+  const { can, me } = useSession(), { open, dialog } = useDialog(), { act, busy } = useAct(), o = usePayOptions()
+  const add = () => open(c => <FormDialog title="Record an expense" done="Saved. Someone else must approve it." onClose={c} initial={{ spent_on: today() }} intro="Leave out payments to consultants, staff commissions and tax paid to KRA. Those are counted already." submit={v => api.post('expenses', toForm(v))}
+    fields={[{ name: 'category', label: 'Category', type: 'select', options: LISTS.expense, required: true, half: true, hint: 'Salaries prepared under Payroll are counted already.' }, { name: 'amount', label: 'Amount (KES)', type: 'number', step: '0.01', required: true, half: true }, { name: 'description', label: 'Description', required: true }, { name: 'spent_on', label: 'Date', type: 'date', required: true, half: true }, { name: 'supplier', label: 'Paid to', half: true }, { name: 'method', label: 'Paid by', type: 'select', options: LISTS.method, half: true }, { name: 'reference', label: 'Reference', half: true },
+      { name: 'client_id', label: 'Only for this client', type: 'select', options: byId(o?.clients), half: true, hint: 'Then it counts against that client\'s profit.' }, { name: 'project_id', label: 'Project', type: 'select', half: true, options: v => byId((o?.projects ?? []).filter((p: Row) => String(p.client_id) === v.client_id)) }, { name: 'file', label: 'Receipt', type: 'file' }]} />)
+  return <Page title="Expenses" intro="What the company spends. Only approved expenses count towards profit." actions={can('finance.manage') && <NewButton onClick={add}><Plus size={16} />Record an expense</NewButton>}>
+    <FilterBar search="Search description or supplier" filters={[{ name: 'status', label: 'Status', options: STATUS }, { name: 'category', label: 'Category', options: LISTS.expense }]} />
+    <ListPanel path="expenses" empty="No expenses yet." cols={[{ head: 'Expense', cell: r => <><div className="font-semibold">{r.description}</div><div className="text-[13px] text-soft">{[r.code, r.supplier].filter(Boolean).join(', ')}{r.documents[0] && <>, <a className="link" href={`/api/documents/${r.documents[0].id}/download`}>receipt</a></>}</div></> }, { head: 'Category', cell: r => label(r.category) }, { head: 'For', cell: r => r.project?.name ?? r.client?.name ?? 'The company' }, { head: 'Date', cell: r => date(r.spent_on) }, { head: 'Recorded by', cell: r => r.creator?.name },
+      { head: 'Status', cell: r => <><Badge value={r.status === 'pending' ? 'submitted' : r.status} text={STATUS.find(s => s.value === r.status)?.label} />{r.decision_note && <div className="mt-1 text-[13px]">{r.decision_note}</div>}{r.status === 'pending' && can('pay.approve') && r.created_by !== me!.id && <div className="mt-2 flex gap-1.5"><Button small onClick={() => open(c => <FormDialog title={`Reject ${r.code}`} action="Reject" done="Expense rejected" onClose={c} fields={[{ name: 'note', label: 'Reason', required: true }]} submit={v => api.post(`expenses/${r.id}/decide`, { decision: 'rejected', ...v })} />)}>Reject</Button><Button small kind="primary" disabled={busy} onClick={() => act(() => api.post(`expenses/${r.id}/decide`, { decision: 'approved' }), 'Expense approved')}>Approve</Button></div>}</> },
+      { head: 'Amount', right: true, cell: r => kes(r.amount) }]} />{dialog}</Page>
+}
