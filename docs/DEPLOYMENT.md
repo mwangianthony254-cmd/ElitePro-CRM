@@ -37,6 +37,57 @@ MAIL_MAILER=smtp
 
 Also fill in the database and mail settings. Leave `SAK_DEMO_PASSWORD` empty. `SAK_COMPANY_ADDRESS`, `SAK_COMPANY_PHONE`, `SAK_COMPANY_EMAIL` and `SAK_COMPANY_PIN` are printed at the top of quotations; leave any of them empty to leave it out.
 
+## Screens on Vercel, everything else on a server
+
+Vercel can show the screens, but it cannot run the Laravel backend, the database, file storage or the scheduler. Those still need the server described above, with its own address such as `https://api.your-address`. People open only the Vercel address. Vercel passes every request that starts with `/api` or `/sanctum` to the server, so sign-in cookies work as usual.
+
+Set up the server first, then Vercel.
+
+**On the server**, follow *First release* below, but skip the `frontend` line. In `backend/.env` use:
+
+```
+APP_URL=https://api.your-address
+FRONTEND_URL=https://your-vercel-address
+SANCTUM_STATEFUL_DOMAINS=your-vercel-address
+SAK_PROXY_KEY=a long random text
+```
+
+`FRONTEND_URL` is used in every emailed link, so it must be the address people open. Make the random text with `openssl rand -hex 32`. It lets the server believe the visitor address that Vercel reports, which the sign-in and form limits and the audit trail need. Run `php artisan optimize` after changing `.env`.
+
+**In Vercel**, import the GitHub repository and keep these project settings:
+
+| Setting | Value |
+|---|---|
+| Root Directory | Empty, so the top of the repository |
+| Framework, build and install commands | Leave as they are. `vercel.json` sets them |
+| Environment variable `BACKEND_URL` | `https://api.your-address`, with nothing after it |
+| Environment variable `PROXY_KEY` | The same text as `SAK_PROXY_KEY` |
+
+Redeploy after changing a variable. The build stops with an explanation if one is missing or wrong. Add the variables to the Production environment only, or preview copies of the site will also use the live data.
+
+**Check after the first deployment:** sign in, upload a file close to 20 MB, download a report, open a private link in a private window, and look under *Audit* for your own internet address, not Vercel's. Vercel gives up when the server takes longer than 120 seconds. Its documentation does not state an upload limit for forwarded requests, which is why the large upload must be tried.
+
+An example Nginx site for the server, after which `certbot --nginx` can add HTTPS:
+
+```
+server {
+    listen 80;
+    server_name api.your-address;
+    root /var/www/sak/backend/public;
+    index index.php;
+    client_max_body_size 25m;
+
+    location / { try_files $uri /index.php?$query_string; }
+    location ~ ^/index\.php$ {
+        include fastcgi_params;
+        fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+    }
+    location ~ \.php$ { return 404; }
+    location ~ /\. { deny all; }
+}
+```
+
 ## First release
 
 ```

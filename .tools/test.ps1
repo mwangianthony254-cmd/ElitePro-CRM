@@ -9,4 +9,4 @@ $root = (Resolve-Path "$PSScriptRoot\..\backend").Path; $php = "$PSScriptRoot\ph
   try { $j = $o | ConvertFrom-Json; "$n $($j.result): $($j.passed)/$($j.tests) passed, $($j.assertions) assertions"
     @($j.failures) + @($j.error_details) | Where-Object { $_ } | ForEach-Object { "  - $(($_.test -split '::')[1]):$($_.line) $($_.message.Substring(0,[Math]::Min(520,$_.message.Length)))" }
   } catch { "$n exit $($p.ExitCode)"; $o.Substring(0, [Math]::Min(3000, $o.Length)) }
-} -ThrottleLimit 5 # more than this at once fills the database lock table
+} -ThrottleLimit 4 # more than this at once fills the database lock table

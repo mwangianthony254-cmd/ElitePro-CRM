@@ -7,6 +7,9 @@ return [
     // Used only by the demo seeder, which refuses to run in production.
     'demo_password' => env('SAK_DEMO_PASSWORD'),
 
+    // Shared with the host of the screens when they are not served by this server. Empty means no other host is trusted.
+    'proxy_key' => env('SAK_PROXY_KEY'),
+
     // How close to a business, in metres, a consultant must be to check in without giving a reason.
     'check_in_radius' => (int) env('SAK_CHECK_IN_RADIUS', 150),
 

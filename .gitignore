@@ -10,5 +10,8 @@
 node_modules/
 vendor/
 
+# Made by the Vercel build
+/.vercel/
+
 # Built from frontend/ with: npm run build
 /backend/public/app/
